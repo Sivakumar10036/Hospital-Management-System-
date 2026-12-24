@@ -273,18 +273,57 @@ export function AdminDoctorsView({ doctors, appointments, onReload, onError, onS
       </div>
 
       {editingDoc && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Edit Doctor — {editingDoc.doctorId}</h3>
-          <form onSubmit={handleSaveDoctor} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.75rem' }}>
-            <input className="input" value={editingDoc.fullName} onChange={(e) => setEditingDoc({ ...editingDoc, fullName: e.target.value })} required />
-            <input className="input" value={editingDoc.specialization} onChange={(e) => setEditingDoc({ ...editingDoc, specialization: e.target.value })} required />
-            <input className="input" value={editingDoc.qualification} onChange={(e) => setEditingDoc({ ...editingDoc, qualification: e.target.value })} required />
-            <input className="input" type="number" value={editingDoc.consultationFee} onChange={(e) => setEditingDoc({ ...editingDoc, consultationFee: e.target.value })} required />
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="submit" className="btn btn-primary">Save</button>
-              <button type="button" className="btn btn-outline" onClick={() => setEditingDoc(null)}>Cancel</button>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000,
+          }}
+          onClick={() => setEditingDoc(null)}
+        >
+          <div
+            className="card"
+            style={{ width: '100%', maxWidth: 520, margin: 0, boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Edit Doctor — {editingDoc.doctorId}</h3>
+              <button type="button" className="btn btn-outline" onClick={() => setEditingDoc(null)}>✕</button>
             </div>
-          </form>
+            <form onSubmit={handleSaveDoctor} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <div>
+                <label className="label">Full Name</label>
+                <input className="input" value={editingDoc.fullName} onChange={(e) => setEditingDoc({ ...editingDoc, fullName: e.target.value })} required />
+              </div>
+              <div>
+                <label className="label">Specialization / Department</label>
+                <input className="input" value={editingDoc.specialization} onChange={(e) => setEditingDoc({ ...editingDoc, specialization: e.target.value })} required />
+              </div>
+              <div>
+                <label className="label">Qualification</label>
+                <input className="input" value={editingDoc.qualification} onChange={(e) => setEditingDoc({ ...editingDoc, qualification: e.target.value })} required />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label className="label">Experience (Years)</label>
+                  <input className="input" type="number" value={editingDoc.experience || 0} onChange={(e) => setEditingDoc({ ...editingDoc, experience: e.target.value })} required />
+                </div>
+                <div>
+                  <label className="label">Consultation Fee (₹)</label>
+                  <input className="input" type="number" value={editingDoc.consultationFee} onChange={(e) => setEditingDoc({ ...editingDoc, consultationFee: e.target.value })} required />
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
+                <button type="button" className="btn btn-outline" onClick={() => setEditingDoc(null)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

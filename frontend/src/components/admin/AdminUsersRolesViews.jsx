@@ -294,42 +294,121 @@ export function AdminUsersView({ allUsers, pendingUsers, onReload, onError, onSu
       </div>
 
       {editingUser && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Edit User — {editingUser.email}</h3>
-          <form onSubmit={handleSaveEdit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-            <input className="input" value={editingUser.name} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} required />
-            <input className="input" placeholder="Phone" value={editingUser.phone || ''} onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })} />
-            <select className="input" value={editingUser.role} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })}>
-              <option value="Patient">Patient</option>
-              <option value="Doctor">Doctor</option>
-              <option value="Superintendent">Superintendent</option>
-              <option value="Admin">Admin</option>
-            </select>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="submit" className="btn btn-primary">Save Changes</button>
-              <button type="button" className="btn btn-outline" onClick={() => setEditingUser(null)}>Cancel</button>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000,
+          }}
+          onClick={() => setEditingUser(null)}
+        >
+          <div
+            className="card"
+            style={{ width: '100%', maxWidth: 540, margin: 0, boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Edit User — {editingUser.email}</h3>
+              <button type="button" className="btn btn-outline" onClick={() => setEditingUser(null)}>✕</button>
             </div>
-          </form>
+            <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <label className="label">Full Name</label>
+                <input className="input" value={editingUser.name} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} required />
+              </div>
+              <div>
+                <label className="label">Phone Number</label>
+                <input className="input" placeholder="Phone" value={editingUser.phone || ''} onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Role</label>
+                <select className="input" value={editingUser.role} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })}>
+                  <option value="Patient">Patient</option>
+                  <option value="Doctor">Doctor</option>
+                  <option value="Superintendent">Superintendent</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              {(editingUser.role === 'Doctor' || editingUser.role === 'Superintendent') && (
+                <div>
+                  <label className="label">Approved Departments</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {DEPARTMENTS.map((dept) => {
+                      const active = (editingUser.approvedDepartments || []).includes(dept);
+                      return (
+                        <button
+                          key={dept}
+                          type="button"
+                          className={`btn ${active ? 'btn-primary' : 'btn-outline'}`}
+                          style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
+                          onClick={() => {
+                            const curr = editingUser.approvedDepartments || [];
+                            setEditingUser({
+                              ...editingUser,
+                              approvedDepartments: active ? curr.filter((d) => d !== dept) : [...curr, dept],
+                            });
+                          }}
+                        >
+                          {dept}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
+                <button type="button" className="btn btn-outline" onClick={() => setEditingUser(null)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
       {resetUser && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Reset Password — {resetUser.email}</h3>
-          <form onSubmit={handleResetPassword} style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-            <input
-              type="password"
-              className="input"
-              style={{ maxWidth: 260 }}
-              placeholder="New Password (min 8 chars)"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={8}
-              required
-            />
-            <button type="submit" className="btn btn-primary">Confirm Reset</button>
-            <button type="button" className="btn btn-outline" onClick={() => setResetUser(null)}>Cancel</button>
-          </form>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000,
+          }}
+          onClick={() => setResetUser(null)}
+        >
+          <div
+            className="card"
+            style={{ width: '100%', maxWidth: 420, margin: 0, boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Reset Password — {resetUser.email}</h3>
+              <button type="button" className="btn btn-outline" onClick={() => setResetUser(null)}>✕</button>
+            </div>
+            <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <input
+                type="password"
+                className="input"
+                placeholder="New Password (min 8 chars)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button type="button" className="btn btn-outline" onClick={() => setResetUser(null)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Confirm Reset</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
