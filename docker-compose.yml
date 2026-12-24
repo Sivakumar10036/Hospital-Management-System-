@@ -1,0 +1,418 @@
+services:
+  # ==================== DATABASES (1 per microservice) ====================
+  auth-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-auth-db
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - auth_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  patient-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-patient-db
+    restart: unless-stopped
+    ports:
+      - "27019:27017"
+    volumes:
+      - patient_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  doctor-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-doctor-db
+    restart: unless-stopped
+    ports:
+      - "27020:27017"
+    volumes:
+      - doctor_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  appointment-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-appointment-db
+    restart: unless-stopped
+    ports:
+      - "27021:27017"
+    volumes:
+      - appointment_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  medical-record-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-medical-record-db
+    restart: unless-stopped
+    ports:
+      - "27022:27017"
+    volumes:
+      - medical_record_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  billing-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-billing-db
+    restart: unless-stopped
+    ports:
+      - "27023:27017"
+    volumes:
+      - billing_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  notification-db:
+    image: mongo:7
+    profiles: ["local-db"]
+    container_name: hms-notification-db
+    restart: unless-stopped
+    ports:
+      - "27024:27017"
+    volumes:
+      - notification_db_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  # ==================== MESSAGE BROKER ====================
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: hms-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      # Development-only: allows the guest account to connect from other containers.
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  # ==================== MICROSERVICES ====================
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: hms-auth-service
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      PORT: 5001
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${AUTH_MONGO_URI:-mongodb://auth-db:27017/auth_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  patient-service:
+    build:
+      context: ./services/patient-service
+      dockerfile: Dockerfile
+    container_name: hms-patient-service
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      PORT: 5002
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${PATIENT_MONGO_URI:-mongodb://patient-db:27017/patient_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      APPOINTMENT_SERVICE_URL: http://appointment-service:5004
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  doctor-service:
+    build:
+      context: ./services/doctor-service
+      dockerfile: Dockerfile
+    container_name: hms-doctor-service
+    restart: unless-stopped
+    ports:
+      - "5003:5003"
+    environment:
+      PORT: 5003
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${DOCTOR_MONGO_URI:-mongodb://doctor-db:27017/doctor_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      APPOINTMENT_SERVICE_URL: http://appointment-service:5004
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  appointment-service:
+    build:
+      context: ./services/appointment-service
+      dockerfile: Dockerfile
+    container_name: hms-appointment-service
+    restart: unless-stopped
+    ports:
+      - "5004:5004"
+    environment:
+      PORT: 5004
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${APPOINTMENT_MONGO_URI:-mongodb://appointment-db:27017/appointment_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      DOCTOR_SERVICE_URL: http://doctor-service:5003
+      PATIENT_SERVICE_URL: http://patient-service:5002
+      OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-5000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      doctor-service:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  medical-record-service:
+    build:
+      context: ./services/medical-record-service
+      dockerfile: Dockerfile
+    container_name: hms-medical-record-service
+    restart: unless-stopped
+    ports:
+      - "5005:5005"
+    environment:
+      PORT: 5005
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${MEDICAL_RECORD_MONGO_URI:-mongodb://medical-record-db:27017/medical_record_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      PATIENT_SERVICE_URL: http://patient-service:5002
+      DOCTOR_SERVICE_URL: http://doctor-service:5003
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      patient-service:
+        condition: service_healthy
+      doctor-service:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5005/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  billing-service:
+    build:
+      context: ./services/billing-service
+      dockerfile: Dockerfile
+    container_name: hms-billing-service
+    restart: unless-stopped
+    ports:
+      - "5006:5006"
+    environment:
+      PORT: 5006
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${BILLING_MONGO_URI:-mongodb://billing-db:27017/billing_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      DEFAULT_CONSULTATION_FEE: ${DEFAULT_CONSULTATION_FEE:-500}
+      MAX_EVENT_RETRIES: ${MAX_EVENT_RETRIES:-3}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5006/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: hms-notification-service
+    restart: unless-stopped
+    ports:
+      - "5007:5007"
+    environment:
+      PORT: 5007
+      NODE_ENV: ${NODE_ENV:-development}
+      MONGO_URI: ${NOTIFICATION_MONGO_URI:-mongodb://notification-db:27017/notification_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      MAX_EVENT_RETRIES: ${MAX_EVENT_RETRIES:-3}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER-}
+      SMTP_PASS: ${SMTP_PASS-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@hospital-hms.com}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:5007/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  # ==================== API GATEWAY ====================
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: hms-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      NODE_ENV: ${NODE_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      PROXY_TIMEOUT_MS: ${PROXY_TIMEOUT_MS:-10000}
+      AUTH_SERVICE_URL: http://auth-service:5001
+      PATIENT_SERVICE_URL: http://patient-service:5002
+      DOCTOR_SERVICE_URL: http://doctor-service:5003
+      APPOINTMENT_SERVICE_URL: http://appointment-service:5004
+      MEDICAL_RECORD_SERVICE_URL: http://medical-record-service:5005
+      BILLING_SERVICE_URL: http://billing-service:5006
+      NOTIFICATION_SERVICE_URL: http://notification-service:5007
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+      doctor-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+      medical-record-service:
+        condition: service_healthy
+      billing-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hms-network
+
+  # ==================== FRONTEND ====================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hms-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - hms-network
+
+volumes:
+  auth_db_data:
+  patient_db_data:
+  doctor_db_data:
+  appointment_db_data:
+  medical_record_db_data:
+  billing_db_data:
+  notification_db_data:
+
+networks:
+  hms-network:
+    driver: bridge
