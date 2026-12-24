@@ -1,0 +1,188 @@
+services:
+  - type: web
+    name: hms-auth-service
+    runtime: docker
+    plan: free
+    rootDir: services/auth-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: BCRYPT_SALT_ROUNDS
+        value: "12"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-patient-service
+    runtime: docker
+    plan: free
+    rootDir: services/patient-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: APPOINTMENT_SERVICE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-doctor-service
+    runtime: docker
+    plan: free
+    rootDir: services/doctor-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: APPOINTMENT_SERVICE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-appointment-service
+    runtime: docker
+    plan: free
+    rootDir: services/appointment-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: DOCTOR_SERVICE_URL
+        sync: false
+      - key: PATIENT_SERVICE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-medical-record-service
+    runtime: docker
+    plan: free
+    rootDir: services/medical-record-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: PATIENT_SERVICE_URL
+        sync: false
+      - key: DOCTOR_SERVICE_URL
+        sync: false
+      - key: APPOINTMENT_SERVICE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-billing-service
+    runtime: docker
+    plan: free
+    rootDir: services/billing-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-notification-service
+    runtime: docker
+    plan: free
+    rootDir: services/notification-service
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-api-gateway
+    runtime: docker
+    plan: free
+    rootDir: api-gateway
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PROXY_TIMEOUT_MS
+        value: "60000"
+      - key: JWT_SECRET
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: PATIENT_SERVICE_URL
+        sync: false
+      - key: DOCTOR_SERVICE_URL
+        sync: false
+      - key: APPOINTMENT_SERVICE_URL
+        sync: false
+      - key: MEDICAL_RECORD_SERVICE_URL
+        sync: false
+      - key: BILLING_SERVICE_URL
+        sync: false
+      - key: NOTIFICATION_SERVICE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+
+  - type: web
+    name: hms-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_GATEWAY_URL
+        sync: false
