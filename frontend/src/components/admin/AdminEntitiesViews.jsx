@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Building2, Eye, Search, Stethoscope, UserCheck, Users } from 'lucide-react';
 import StatusBadge from '../StatusBadge';
-import { doctorApi, patientApi } from '../../services/hmsApi';
+import { authApi, doctorApi, patientApi } from '../../services/hmsApi';
 
 export function AdminPatientsView({ patients, appointments, onReload, onError, onSuccess }) {
   const [search, setSearch] = useState('');
@@ -79,9 +79,27 @@ export function AdminPatientsView({ patients, appointments, onReload, onError, o
                     <button type="button" className="btn btn-outline" onClick={() => setSelected(p)}>
                       <Eye size={14} /> View
                     </button>
-                    {p.isActive !== false && (
+                    {p.isActive !== false ? (
                       <button type="button" className="btn btn-danger" onClick={() => handleDeactivate(p.patientId)}>
                         Deactivate
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={async () => {
+                          onError('');
+                          onSuccess('');
+                          try {
+                            await patientApi.update(p.patientId, { isActive: true });
+                            onSuccess(`Patient ${p.patientId} activated.`);
+                            await onReload();
+                          } catch (err) {
+                            onError(err.message);
+                          }
+                        }}
+                      >
+                        Activate
                       </button>
                     )}
                   </td>
@@ -225,8 +243,26 @@ export function AdminDoctorsView({ doctors, appointments, onReload, onError, onS
                   <td><StatusBadge status={d.isActive === false ? 'INACTIVE' : 'ACTIVE'} /></td>
                   <td style={{ display: 'flex', gap: '0.4rem' }}>
                     <button type="button" className="btn btn-outline" onClick={() => setEditingDoc({ ...d })}>Edit</button>
-                    {d.isActive !== false && (
+                    {d.isActive !== false ? (
                       <button type="button" className="btn btn-danger" onClick={() => handleDeactivate(d.doctorId)}>Deactivate</button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={async () => {
+                          onError('');
+                          onSuccess('');
+                          try {
+                            await doctorApi.update(d.doctorId, { isActive: true });
+                            onSuccess(`Doctor ${d.doctorId} activated.`);
+                            await onReload();
+                          } catch (err) {
+                            onError(err.message);
+                          }
+                        }}
+                      >
+                        Activate
+                      </button>
                     )}
                   </td>
                 </tr>
@@ -255,8 +291,22 @@ export function AdminDoctorsView({ doctors, appointments, onReload, onError, onS
   );
 }
 
-export function AdminStaffView({ allUsers }) {
+export function AdminStaffView({ allUsers, onReload, onError, onSuccess }) {
   const staff = allUsers.filter((u) => u.role !== 'Patient');
+
+  const handleToggleStaffStatus = async (u) => {
+    onError('');
+    onSuccess('');
+    try {
+      const nextActive = u.isActive === false;
+      await authApi.updateUser(u._id, { isActive: nextActive });
+      onSuccess(`${u.role} ${u.name} ${nextActive ? 'activated' : 'deactivated'}.`);
+      await onReload();
+    } catch (err) {
+      onError(err.message);
+    }
+  };
+
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>
@@ -273,6 +323,7 @@ export function AdminStaffView({ allUsers }) {
               <th>Email</th>
               <th>Departments</th>
               <th>Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -284,6 +335,17 @@ export function AdminStaffView({ allUsers }) {
                 <td>{u.email}</td>
                 <td>{(u.approvedDepartments || []).join(', ') || 'All / Administrative'}</td>
                 <td><StatusBadge status={u.isActive === false ? 'INACTIVE' : u.approvalStatus || 'ACTIVE'} /></td>
+                <td>
+                  {u.role !== 'Admin' && (
+                    <button
+                      type="button"
+                      className={`btn ${u.isActive === false ? 'btn-primary' : 'btn-danger'}`}
+                      onClick={() => handleToggleStaffStatus(u)}
+                    >
+                      {u.isActive === false ? 'Activate' : 'Deactivate'}
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

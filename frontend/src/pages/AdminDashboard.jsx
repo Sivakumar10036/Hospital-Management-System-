@@ -217,7 +217,14 @@ export default function AdminDashboard() {
         />
       )}
 
-      {activeTab === 'staff' && <AdminStaffView allUsers={allUsers} />}
+      {activeTab === 'staff' && (
+        <AdminStaffView
+          allUsers={allUsers}
+          onReload={loadOverview}
+          onError={setError}
+          onSuccess={setSuccess}
+        />
+      )}
 
       {activeTab === 'departments' && (
         <AdminDepartmentsView doctors={doctors} appointments={appointments} allUsers={allUsers} />
