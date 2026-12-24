@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const { User } = require('../models/User');
 const AdminAuditLog = require('../models/AdminAuditLog');
 const { RolePermission, DEFAULT_ROLE_PERMISSIONS } = require('../models/RolePermission');
 const { AppError } = require('../middlewares/errorHandler');
